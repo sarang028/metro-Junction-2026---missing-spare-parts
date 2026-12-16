@@ -1,18 +1,36 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Layers, MapPin, Navigation, Package, ShieldCheck } from 'lucide-react';
+import { Box, Layers, MapPin, Navigation, Package, ShieldCheck } from 'lucide-react';
 import { usePartBridge } from '../context/PartBridgeContext';
 import { INDUSTRIAL_AREA_META } from '../data/nagpurDataset';
 import { IndustrialArea, PartCategory, SupplierEntity } from '../types/partbridge';
 import { estimateDeliveryMinutes, formatINR, haversineKm } from '../utils/geoAndFormat';
 
+const IndustrialNetwork3D = lazy(() =>
+  import('../components/three/IndustrialNetwork3D').then((m) => ({
+    default: m.IndustrialNetwork3D,
+  }))
+);
+
 export const NetworkMapPage: React.FC = () => {
-  const { activeFactory, suppliers, parts, setActiveSection } = usePartBridge();
-  const [mapMode, setMapMode] = useState<'leaflet' | 'schematic'>('schematic');
+  const {
+    activeFactory,
+    suppliers,
+    parts,
+    requests,
+    orders,
+    lowPerfMode,
+    forceWebglFallback,
+    setActiveSection,
+  } = usePartBridge();
+  const [mapMode, setMapMode] = useState<'isometric3d' | 'schematic' | 'leaflet'>('isometric3d');
   const [tileFailed, setTileFailed] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<PartCategory | 'All'>('All');
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierEntity>(suppliers[0]);
+
+  const hasEmergencyActive = requests.some((r) => r.status !== 'Production Restarted');
+  const hasDeliveryActive = orders.some((o) => o.currentStatus === 'Dispatched');
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const leafletMapRef = useRef<L.Map | null>(null);
@@ -149,13 +167,41 @@ export const NetworkMapPage: React.FC = () => {
             ))}
           </select>
 
-          <button
-            onClick={() => setMapMode((m) => (m === 'schematic' ? 'leaflet' : 'schematic'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
-          >
-            <Layers className="w-3.5 h-3.5 text-[#FF6B35]" />
-            {mapMode === 'schematic' ? 'Try OpenStreetMap Tiles' : 'Use Local Schematic Map'}
-          </button>
+          <div className="inline-flex rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5">
+            <button
+              onClick={() => setMapMode('isometric3d')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold ${
+                mapMode === 'isometric3d'
+                  ? 'bg-[#0B1220] dark:bg-[#FF6B35] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              3D Isometric
+            </button>
+            <button
+              onClick={() => setMapMode('schematic')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold ${
+                mapMode === 'schematic'
+                  ? 'bg-[#0B1220] dark:bg-[#FF6B35] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              Schematic Map
+            </button>
+            <button
+              onClick={() => setMapMode('leaflet')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold ${
+                mapMode === 'leaflet'
+                  ? 'bg-[#0B1220] dark:bg-[#FF6B35] text-white'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              Geo Map (OSM)
+            </button>
+          </div>
         </div>
       </div>
 
@@ -168,7 +214,26 @@ export const NetworkMapPage: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Map Canvas */}
         <div className="xl:col-span-8 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          {mapMode === 'leaflet' ? (
+          {mapMode === 'isometric3d' ? (
+            <Suspense
+              fallback={
+                <div className="h-[460px] bg-slate-950 animate-pulse flex items-center justify-center text-xs font-mono text-slate-400">
+                  Loading Isometric 3D Cluster Network...
+                </div>
+              }
+            >
+              <IndustrialNetwork3D
+                activeFactory={activeFactory}
+                suppliers={visibleSuppliers.map((v) => v.supplier)}
+                selectedSupplier={selectedSupplier}
+                onSelectSupplier={setSelectedSupplier}
+                hasEmergencyActive={hasEmergencyActive}
+                hasDeliveryActive={hasDeliveryActive}
+                lowPerfMode={lowPerfMode}
+                forceFallback={forceWebglFallback}
+              />
+            </Suspense>
+          ) : mapMode === 'leaflet' ? (
             <div ref={mapContainerRef} className="w-full h-[460px]" />
           ) : (
             <div className="relative w-full h-[460px] bg-slate-950 text-slate-200 overflow-hidden select-none">

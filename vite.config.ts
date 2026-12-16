@@ -7,5 +7,15 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
+          'motion-vendor': ['framer-motion', 'gsap'],
+          'charts-vendor': ['recharts'],
+          'ocr-vendor': ['tesseract.js'],
+        },
+      },
+    },
   },
 });

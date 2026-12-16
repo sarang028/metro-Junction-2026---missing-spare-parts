@@ -189,17 +189,17 @@ export const InventoryDigitizationPage: React.FC = () => {
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold">
             <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-            2. Excel Upload (SheetJS)
+            2. Excel Upload (.XLSX)
           </div>
           <p className="text-xs text-slate-500">
-            Upload .xlsx or .xls maintenance store workbooks directly in your browser (zero backend needed).
+            Upload .xlsx maintenance store workbooks directly in your browser (secure client parser, zero backend needed).
           </p>
           <label className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded border border-dashed border-slate-300 dark:border-slate-700 hover:border-[#FF6B35] cursor-pointer">
             <Upload className="w-4 h-4" />
-            Select .XLSX / .XLS File
+            Select .XLSX File
             <input
               type="file"
-              accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               onChange={handleExcelUpload}
               className="hidden"
             />

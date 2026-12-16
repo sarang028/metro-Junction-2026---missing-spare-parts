@@ -16,7 +16,10 @@ PartBridge AI is engineered as a 100% client-side React + TypeScript + Vite sing
   - Never invents AI confidence percentages and blocks `Incompatible` parts from unsafe recommendations.
 - **OCR & Spreadsheet Digitization (`src/engines/ocrAndImportEngine.ts`):**
   - Uses `tesseract.js` with canvas rasterization and a 12-second timeout fallback so offline demos remain responsive.
-  - Uses `papaparse` for CSV and `xlsx` (SheetJS) for Excel `.xlsx`/`.xls` parsing into a validated, editable staging table (`StagedInventoryRow[]`).
+  - Uses `papaparse` for CSV and `read-excel-file` for Excel `.xlsx` parsing into a validated, editable staging table (`StagedInventoryRow[]`), with 0 npm audit vulnerabilities.
+- **Procedural 3D & Digital Twin Layer (`src/components/three/`):**
+  - Built with `three`, `@react-three/fiber`, `@react-three/drei`, and `gsap` (`ScrollTrigger`), lazy-loaded with route/vendor code splitting and paused offscreen/when tabs are hidden.
+  - Includes WebGL context error boundaries, adaptive DPR, Low-Performance mode, and SVG/CSS fallbacks (`SceneErrorAndFallback.tsx`).
 
 ## 3. Map & Fallback Resilience
 - `src/pages/NetworkMapPage.tsx` supports both **Leaflet + OpenStreetMap** tiles and a **local SVG Nagpur Corridor Schematic Map**. If external map tiles fail (`tileerror`), it automatically falls back to the local schematic map without breaking the UI.

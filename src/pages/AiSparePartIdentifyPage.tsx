@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  Box,
   Camera,
   CheckCircle2,
   FileSearch,
@@ -21,6 +22,11 @@ import { searchAndRankParts } from '../engines/searchAndRankingEngine';
 import { PartCategory } from '../types/partbridge';
 import { CompatibilityBadge, FreshnessBadge } from '../components/BadgePrimitives';
 import { formatINR } from '../utils/geoAndFormat';
+import { categoryTo3DKind } from '../components/three/SparePartViewer3D';
+
+const SparePartViewer3D = lazy(() =>
+  import('../components/three/SparePartViewer3D').then((m) => ({ default: m.SparePartViewer3D }))
+);
 
 export const AiSparePartIdentifyPage: React.FC = () => {
   const {
@@ -30,7 +36,10 @@ export const AiSparePartIdentifyPage: React.FC = () => {
     createEmergencyRequest,
     setActiveSection,
     pushToast,
+    lowPerfMode,
+    forceWebglFallback,
   } = usePartBridge();
+  const [show3DPreview, setShow3DPreview] = useState(false);
 
   const [selectedImageUrl, setSelectedImageUrl] = useState<string>(SAMPLE_DEMO_IMAGES[0].dataUrl);
   const [selectedSample, setSelectedSample] = useState<SamplePartImage | null>(
@@ -218,13 +227,30 @@ export const AiSparePartIdentifyPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Image Preview with Interactive Scan Animation */}
-            <div className="relative rounded-md overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-950 aspect-[16/9] flex items-center justify-center">
+            {/* Image Preview with Technical Targeting Corners, Scan Grid & Scan Beam */}
+            <div className="relative rounded-md overflow-hidden border border-slate-700 bg-slate-950 aspect-[16/9] flex items-center justify-center">
               <img
                 src={selectedImageUrl}
                 alt="Uploaded spare part preview"
                 className="max-h-full max-w-full object-contain"
               />
+              {/* Technical Targeting Corners */}
+              <div className="pointer-events-none absolute inset-2.5">
+                <span className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#FF6B35]" />
+                <span className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#FF6B35]" />
+                <span className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#FF6B35]" />
+                <span className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#FF6B35]" />
+              </div>
+              {isScanning && (
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-25"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(to right, #FF6B35 1px, transparent 1px), linear-gradient(to bottom, #FF6B35 1px, transparent 1px)',
+                    backgroundSize: '24px 24px',
+                  }}
+                />
+              )}
               {isScanning && (
                 <motion.div
                   initial={{ top: '0%' }}
@@ -242,14 +268,42 @@ export const AiSparePartIdentifyPage: React.FC = () => {
               )}
             </div>
 
-            <button
-              onClick={handleRunScan}
-              disabled={isScanning}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[#0B1220] dark:bg-[#FF6B35] text-white hover:opacity-95 disabled:opacity-50"
-            >
-              <ScanLine className="w-4 h-4" />
-              {isScanning ? 'Scanning Image...' : 'Scan Label & Extract Part Number'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={handleRunScan}
+                disabled={isScanning}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[#0B1220] dark:bg-[#FF6B35] text-white hover:opacity-95 disabled:opacity-50"
+              >
+                <ScanLine className="w-4 h-4" />
+                {isScanning ? 'Scanning Image...' : 'Scan Label & Extract Part Number'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShow3DPreview((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:border-[#FF6B35]"
+              >
+                <Box className="w-4 h-4 text-[#FF6B35]" />
+                {show3DPreview ? 'Hide 3D' : '3D Model'}
+              </button>
+            </div>
+
+            {show3DPreview && (
+              <Suspense
+                fallback={
+                  <div className="h-64 rounded-lg bg-slate-900 animate-pulse flex items-center justify-center text-xs font-mono text-slate-400">
+                    Loading 3D Candidate Viewer...
+                  </div>
+                }
+              >
+                <SparePartViewer3D
+                  kind={categoryTo3DKind(selectedCategory)}
+                  title={effectiveQuery || selectedCategory}
+                  lowPerfMode={lowPerfMode}
+                  forceFallback={forceWebglFallback}
+                  heightClass="h-64"
+                />
+              </Suspense>
+            )}
           </div>
 
           {/* Provenance Separation Box */}

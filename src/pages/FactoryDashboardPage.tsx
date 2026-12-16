@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,6 +26,12 @@ import { INDUSTRIAL_AREA_META } from '../data/nagpurDataset';
 import { IndustrialArea } from '../types/partbridge';
 import { formatElapsedTimer, formatINR, formatRelativeTime, haversineKm } from '../utils/geoAndFormat';
 import { UrgencyBadge, WorkflowStatusBadge } from '../components/BadgePrimitives';
+
+const FactoryDigitalTwin3D = lazy(() =>
+  import('../components/three/FactoryDigitalTwin3D').then((m) => ({
+    default: m.FactoryDigitalTwin3D,
+  }))
+);
 
 export const FactoryDashboardPage: React.FC = () => {
   const {
@@ -174,6 +180,17 @@ export const FactoryDashboardPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Live State-Connected Digital Twin */}
+      <Suspense
+        fallback={
+          <div className="h-80 rounded-xl border border-slate-700 bg-[#0B1220] animate-pulse flex items-center justify-center text-xs font-mono text-slate-400">
+            Initializing 3D Factory Digital Twin...
+          </div>
+        }
+      >
+        <FactoryDigitalTwin3D />
+      </Suspense>
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">

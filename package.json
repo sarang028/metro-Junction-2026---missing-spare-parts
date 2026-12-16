@@ -12,16 +12,21 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@react-three/drei": "^9.114.3",
+    "@react-three/fiber": "^8.17.10",
+    "@types/three": "^0.169.0",
     "framer-motion": "^11.18.2",
     "fuse.js": "^7.1.0",
+    "gsap": "^3.12.5",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",
     "papaparse": "^5.5.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "read-excel-file": "^5.8.6",
     "recharts": "^2.15.1",
     "tesseract.js": "^6.0.1",
-    "xlsx": "^0.18.5"
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.4",

@@ -160,6 +160,7 @@ interface PersistedState {
   activeFactoryId: string;
   activeSupplierId: string;
   darkMode: boolean;
+  lowPerfMode: boolean;
   parts: SparePart[];
   requests: EmergencyRequest[];
   orders: ProcurementOrder[];
@@ -177,6 +178,7 @@ function buildInitialState(): PersistedState {
     activeFactoryId: DEMO_FACTORIES[0].id,
     activeSupplierId: DEMO_SUPPLIERS[0].id,
     darkMode: false,
+    lowPerfMode: false,
     parts: DEMO_SPARE_PARTS,
     requests: DEMO_EMERGENCY_REQUESTS,
     orders: DEMO_ORDERS,
@@ -245,6 +247,12 @@ interface PartBridgeContextValue {
   setActiveSection: (section: AppSection) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
+  lowPerfMode: boolean;
+  toggleLowPerfMode: () => void;
+  forceWebglFallback: boolean;
+  toggleForceWebglFallback: () => void;
+  presentationOpen: boolean;
+  setPresentationOpen: (open: boolean) => void;
   factories: FactoryEntity[];
   suppliers: SupplierEntity[];
   activeFactory: FactoryEntity;
@@ -286,6 +294,8 @@ const PartBridgeContext = createContext<PartBridgeContextValue | null>(null);
 export const PartBridgeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => loadState());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [forceWebglFallback, setForceWebglFallback] = useState(false);
+  const [presentationOpen, setPresentationOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', state.darkMode);
@@ -351,6 +361,24 @@ export const PartBridgeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const toggleDarkMode = () => {
     setState((prev) => ({ ...prev, darkMode: !prev.darkMode }));
+  };
+
+  const toggleLowPerfMode = () => {
+    setState((prev) => {
+      const next = !prev.lowPerfMode;
+      pushToast(
+        next ? 'Low-Performance Graphics Enabled' : 'Full 3D Graphics Enabled',
+        next
+          ? 'Reduced DPR, simplified shadows, and lightweight visual fallbacks active.'
+          : 'Procedural 3D WebGL rendering restored.',
+        'info'
+      );
+      return { ...prev, lowPerfMode: next };
+    });
+  };
+
+  const toggleForceWebglFallback = () => {
+    setForceWebglFallback((v) => !v);
   };
 
   const setActiveFactoryId = (activeFactoryId: string) => {
@@ -901,6 +929,12 @@ export const PartBridgeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setActiveSection,
         darkMode: state.darkMode,
         toggleDarkMode,
+        lowPerfMode: state.lowPerfMode,
+        toggleLowPerfMode,
+        forceWebglFallback,
+        toggleForceWebglFallback,
+        presentationOpen,
+        setPresentationOpen,
         factories: DEMO_FACTORIES,
         suppliers: DEMO_SUPPLIERS,
         activeFactory,

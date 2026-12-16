@@ -6,11 +6,13 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   Factory,
   FileSpreadsheet,
   Home,
   Layers,
   MapPin,
+  Maximize2,
   Menu,
   Moon,
   Play,
@@ -46,6 +48,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     setActiveSection,
     darkMode,
     toggleDarkMode,
+    lowPerfMode,
+    toggleLowPerfMode,
+    forceWebglFallback,
+    toggleForceWebglFallback,
+    setPresentationOpen,
     factories,
     suppliers,
     activeFactory,
@@ -257,6 +264,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               )}
 
               <button
+                onClick={() => setPresentationOpen(true)}
+                className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#FF6B35]"
+                title="Fullscreen Cinematic Presentation Mode"
+              >
+                <Maximize2 className="w-3.5 h-3.5 text-[#FF6B35]" />
+                Pitch Mode
+              </button>
+
+              <button
                 onClick={startLiveDemo}
                 className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded bg-[#FF6B35] text-white hover:bg-[#e55a27] shadow-sm transition-colors"
               >
@@ -387,6 +403,33 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                   LocalStorage synced. Fictional entities & simulated pricing for Junction 2027.
                 </p>
+                <div className="pt-1 space-y-1">
+                  <button
+                    onClick={toggleLowPerfMode}
+                    className={`w-full inline-flex items-center justify-between px-2 py-1 text-[11px] font-medium rounded border ${
+                      lowPerfMode
+                        ? 'border-[#FF6B35] bg-orange-500/10 text-[#FF6B35]'
+                        : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <Cpu className="w-3 h-3" />
+                      Low-Perf 3D
+                    </span>
+                    <span>{lowPerfMode ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    onClick={toggleForceWebglFallback}
+                    className={`w-full inline-flex items-center justify-between px-2 py-1 text-[11px] font-medium rounded border ${
+                      forceWebglFallback
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                        : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <span>2D/SVG Fallback</span>
+                    <span>{forceWebglFallback ? 'ON' : 'AUTO'}</span>
+                  </button>
+                </div>
                 <button
                   onClick={resetDemoState}
                   className="w-full mt-1 inline-flex items-center justify-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"

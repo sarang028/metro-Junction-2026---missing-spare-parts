@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
+  Box,
   Filter,
   GitCompare,
   MapPin,
@@ -7,6 +8,7 @@ import {
   ShieldCheck,
   Siren,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { usePartBridge } from '../context/PartBridgeContext';
 import { SearchFilters, searchAndRankParts } from '../engines/searchAndRankingEngine';
@@ -25,6 +27,11 @@ import { PartIllustration } from '../components/PartIllustration';
 import { CompatibilityModal } from '../components/CompatibilityModal';
 import { SupplierTrustModal } from '../components/SupplierTrustModal';
 import { formatINR, formatRelativeTime } from '../utils/geoAndFormat';
+import { categoryTo3DKind } from '../components/three/SparePartViewer3D';
+
+const SparePartViewer3D = lazy(() =>
+  import('../components/three/SparePartViewer3D').then((m) => ({ default: m.SparePartViewer3D }))
+);
 
 const QUICK_SEARCH_EXAMPLES = [
   'SKF 6205 bearing',
@@ -61,6 +68,8 @@ export const SmartPartDiscoveryPage: React.FC<{
     reportIncorrectInventory,
     setActiveSection,
     pushToast,
+    lowPerfMode,
+    forceWebglFallback,
   } = usePartBridge();
 
   const [filters, setFilters] = useState<SearchFilters>({
@@ -87,6 +96,7 @@ export const SmartPartDiscoveryPage: React.FC<{
     part: SparePart;
     supplier: SupplierEntity;
   } | null>(null);
+  const [viewerPart, setViewerPart] = useState<SparePart | null>(null);
 
   const manufacturers = useMemo(
     () => ['All', ...Array.from(new Set(parts.map((p) => p.manufacturer))).sort()],
@@ -523,6 +533,13 @@ export const SmartPartDiscoveryPage: React.FC<{
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button
+                      onClick={() => setViewerPart(part)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <Box className="w-3.5 h-3.5 text-[#FF6B35]" />
+                      Inspect 3D
+                    </button>
+                    <button
                       onClick={() => setTrustTarget({ part, supplier })}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
@@ -601,6 +618,59 @@ export const SmartPartDiscoveryPage: React.FC<{
           onClose={() => setTrustTarget(null)}
           onReportIncorrect={reportIncorrectInventory}
         />
+      )}
+
+      {viewerPart && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="3D Spare Part Inspector"
+        >
+          <div className="w-full max-w-2xl rounded-xl border border-slate-700 bg-[#0B1220] text-white p-4 sm:p-5 space-y-3 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-mono uppercase text-[#FF6B35]">
+                  Interactive 3D Spare Part Viewer ({viewerPart.category})
+                </div>
+                <h3 className="text-base font-bold">
+                  {viewerPart.partName} ({viewerPart.partNumber})
+                </h3>
+              </div>
+              <button
+                onClick={() => setViewerPart(null)}
+                className="p-1.5 rounded hover:bg-slate-800 text-slate-400"
+                aria-label="Close 3D inspector"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <Suspense
+              fallback={
+                <div className="h-80 rounded-lg bg-slate-900 animate-pulse flex items-center justify-center text-xs font-mono text-slate-400">
+                  Loading 3D Component Model...
+                </div>
+              }
+            >
+              <SparePartViewer3D
+                kind={categoryTo3DKind(viewerPart.category)}
+                title={viewerPart.partNumber}
+                lowPerfMode={lowPerfMode}
+                forceFallback={forceWebglFallback}
+                heightClass="h-80 sm:h-96"
+              />
+            </Suspense>
+            <div className="text-xs text-slate-300 flex flex-wrap gap-3">
+              <span><strong>OEM:</strong> {viewerPart.manufacturer}</span>
+              {viewerPart.specs.dimensions && (
+                <span><strong>Dimensions:</strong> {viewerPart.specs.dimensions}</span>
+              )}
+              {viewerPart.specs.material && (
+                <span><strong>Material:</strong> {viewerPart.specs.material}</span>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

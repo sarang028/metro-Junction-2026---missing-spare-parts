@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import readXlsxFile from 'read-excel-file';
 import Tesseract from 'tesseract.js';
 import { PartCategory, PartCondition, SparePart } from '../types/partbridge';
 
@@ -371,12 +371,22 @@ export async function parseExcelInventoryFile(
   existingParts: SparePart[],
   supplierId: string
 ): Promise<StagedInventoryRow[]> {
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array' });
-  const firstSheet = wb.SheetNames[0];
-  if (!firstSheet) return [];
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[firstSheet]);
-  return validateStagedRows(rows, existingParts, supplierId, 'excel');
+  const sheetRows = await readXlsxFile(file);
+  if (!sheetRows || sheetRows.length < 2) return [];
+  const headers = sheetRows[0].map((cell) => String(cell ?? '').trim());
+  const records: Array<Record<string, unknown>> = [];
+  for (let i = 1; i < sheetRows.length; i++) {
+    const row = sheetRows[i];
+    if (!row || row.every((c) => c === null || c === undefined || String(c).trim() === '')) {
+      continue;
+    }
+    const obj: Record<string, unknown> = {};
+    headers.forEach((h, idx) => {
+      if (h) obj[h] = row[idx];
+    });
+    records.push(obj);
+  }
+  return validateStagedRows(records, existingParts, supplierId, 'excel');
 }
 
 export function parsePaperOcrTextToRows(
